@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+/* --- 기본 설정 --- */
+:root { 
+  --med-blue: #0052cc; --point-red: #ff4d4f;
+  --green: #10b981; --yellow: #f59e0b; --red: #ef4444;
+}
+
+body { font-family: 'Pretendard', 'Malgun Gothic', sans-serif; background: #eaedf0; margin: 0; padding: 0; display: flex; justify-content: center; }
+#app { width: 100%; max-width: 414px; background: white; min-height: 100vh; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.1); padding-bottom: 100px; overflow-x: hidden; }
+
+header { padding: 25px 20px; background: #fff; border-bottom: 1px solid #eee; text-align: center; }
+h1 { margin: 0; font-size: 1.4rem; color: #172b4d; }
+.guide-text { color: #888; font-size: 0.9rem; margin-top: 5px; }
+
+/* --- 음성 입력 섹션 --- */
+.voice-section { padding: 10px 20px; display: flex; justify-content: center; align-items: center; gap: 15px; background: #f8fafc; border-bottom: 1px solid #eee; }
+.mic-btn { width: 45px; height: 45px; border-radius: 50%; border: none; background: var(--med-blue); color: white; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,82,204,0.3); }
+.mic-btn.active { background: var(--red); animation: pulse-red 1.5s infinite; }
+@keyframes pulse-red { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.voice-txt { font-size: 0.95rem; font-weight: bold; color: var(--med-blue); }
+
+/* --- 보디맵 좌표 (정밀 일치 유지) --- */
+.body-container { height: 500px; background: #fdfdfd; position: relative; margin: 0 auto; width: 220px; }
+.human-svg { width: 100%; height: 100%; fill: #e2e8f0; position: absolute; top: 0; left: 0; }
+
+.point-group { position: absolute; display: flex; align-items: center; cursor: pointer; z-index: 20; transform: translate(-50%, -50%); }
+.dot { width: 20px; height: 20px; background: var(--point-red); border: 3px solid white; border-radius: 50%; box-shadow: 0 0 8px rgba(255, 77, 79, 0.6); animation: pulse 1.5s infinite; }
+.dot-label { margin-left: 6px; font-size: 0.8rem; font-weight: bold; color: #ff4d4f; background: rgba(255,255,255,0.95); padding: 2px 5px; border-radius: 4px; white-space: nowrap; border: 1px solid #ff4d4f; }
+@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+.p-neck { top: 15%; left: 50%; } .p-shoulder { top: 23%; left: 36%; } .p-back { top: 35%; left: 50%; } .p-waist { top: 48%; left: 50%; }
+.p-wrist { top: 52%; left: 28%; } .p-hand { top: 62%; left: 25%; } .p-calf { top: 76%; left: 45%; } .p-ankle { top: 88%; left: 46%; } .p-foot { top: 95%; left: 44%; }
+
+/* --- 페이지 전환 --- */
+.hidden { display: none !important; }
+.view { width: 100%; min-height: 100vh; background: white; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.sub-header { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #eee; position: relative; }
+.back-btn { border: none; background: none; color: var(--med-blue); font-size: 1.3rem; font-weight: bold; cursor: pointer; padding: 5px 10px; z-index: 10; }
+.sub-header h2 { position: absolute; width: 100%; left: 0; text-align: center; margin: 0; font-size: 1.2rem; pointer-events: none; }
+
+.content { padding: 20px; text-align: center; }
+
+/* 신호등 버튼 및 상세 화면 */
+.traffic-container { display: flex; flex-direction: column; gap: 15px; align-items: center; margin-bottom: 25px; }
+.traffic-item { display: flex; align-items: center; gap: 15px; width: 80%; cursor: pointer; }
+.t-btn { width: 60px; height: 60px; border-radius: 50%; border: 4px solid white; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1); flex-shrink: 0; }
+.c-g { background: var(--green); } .c-y { background: var(--yellow); } .c-r { background: var(--red); }
+.t-desc { font-size: 1rem; font-weight: bold; color: #444; }
+
+.notice-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 20px; padding: 20px; margin-top: 20px; text-align: left; }
+.tag { display: inline-block; padding: 5px 15px; border-radius: 20px; color: white; font-weight: bold; margin-bottom: 10px; }
+.big-action-btn { background: var(--med-blue); color: white; padding: 20px; border-radius: 15px; font-weight: bold; text-align: center; font-size: 1.3rem; cursor: pointer; }
+.leaflet-footer { font-size: 0.95rem; color: #57606f; text-align: center; margin-top: 15px; display: block; }
+.leaflet-footer b { color: var(--red); text-decoration: underline; }
+
+/* 결과 페이지 정보 카드 및 과거 기록 리스트 */
+.result-card-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.info-card { background: #f0f7ff; border: 1px solid var(--med-blue); border-radius: 15px; padding: 12px; text-align: left; }
+.info-label { font-size: 0.75rem; color: var(--med-blue); font-weight: bold; margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+.info-text { font-size: 1rem; font-weight: bold; color: #333; }
+
+.history-section { margin-top: 20px; text-align: left; padding: 0 10px; }
+.history-title { font-size: 1rem; font-weight: bold; color: #172b4d; margin-bottom: 10px; border-left: 4px solid var(--med-blue); padding-left: 8px; }
+.history-item { background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+.history-date { color: #888; font-size: 0.8rem; }
+.history-tag { padding: 2px 8px; border-radius: 12px; color: white; font-weight: bold; font-size: 0.75rem; }
+
+/* 하단 네비게이션 */
+.nav-bar { position: absolute; bottom: 0; width: 100%; display: flex; background: white; border-top: 1px solid #eee; }
+.nav-btn { flex: 1; padding: 20px; border: none; background: none; font-weight: bold; color: #a4b0be; font-size: 1.1rem; }
+.nav-btn.active { color: var(--med-blue); border-top: 4px solid var(--med-blue); }
+
+.heat-dot { position: absolute; border-radius: 50%; background: var(--red); transform: translate(-50%, -50%); opacity: 0; z-index: 10; filter: blur(10px); transition: all 0.5s ease; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="view-main" class="view">
+    <header><h1>나의 통증 부위</h1><p class="guide-text">아픈 곳을 누르거나 마이크로 말씀하세요</p></header>
+    <div class="voice-section">
+      <button class="mic-btn" id="micBtn" onclick="toggleMic()">🎤</button>
+      <span class="voice-txt" id="voiceStatus">눌러서 말하기</span>
+    </div>
+    <div class="body-container">
+      <svg class="human-svg" viewBox="0 0 200 450"><path d="M100,20 c15,0 25,10 25,25 s-10,25 -25,25 s-25,-10 -25,-25 s10,-25 25,-25 M100,75 c-20,0 -40,10 -50,30 c-10,20 -15,80 -15,100 c0,10 5,15 15,10 c5,-2 10,-10 10,-20 v80 c0,10 5,20 15,20 h50 c10,0 15,-10 15,-20 v-80 c0,10 5,18 10,20 c10,5 15,0 15,-10 c0,-20 -5,-80 -15,-100 c-10,-20 -30,-30 -50,-30 M75,290 v120 c0,10 5,15 15,15 s10,-5 10,-15 v-100 h10 v100 c0,10 5,15 10,15 s15,-5 15,-15 v-120" /></svg>
+      <div class="point-group p-neck" onclick="openDiag('목')"><div class="dot"></div><span class="dot-label">목</span></div>
+      <div class="point-group p-shoulder" onclick="openDiag('어깨')"><div class="dot"></div><span class="dot-label">어깨</span></div>
+      <div class="point-group p-back" onclick="openDiag('등')"><div class="dot"></div><span class="dot-label">등</span></div>
+      <div class="point-group p-waist" onclick="openDiag('허리')"><div class="dot"></div><span class="dot-label">허리</span></div>
+      <div class="point-group p-wrist" onclick="openDiag('손목')"><div class="dot"></div><span class="dot-label">손목</span></div>
+      <div class="point-group p-hand" onclick="openDiag('손')"><div class="dot"></div><span class="dot-label">손</span></div>
+      <div class="point-group p-calf" onclick="openDiag('종아리')"><div class="dot"></div><span class="dot-label">종아리</span></div>
+      <div class="point-group p-ankle" onclick="openDiag('발목')"><div class="dot"></div><span class="dot-label">발목</span></div>
+      <div class="point-group p-foot" onclick="openDiag('발')"><div class="dot"></div><span class="dot-label">발</span></div>
+    </div>
+  </div>
+
+  <div id="view-detail" class="view hidden">
+    <div class="sub-header">
+      <button class="back-btn" onclick="showView('main')">◀</button>
+      <h2 id="p-name">부위 선택</h2>
+    </div>
+    <div class="content">
+      <h3 style="margin-bottom:20px;">어느 정도로 아프신가요?</h3>
+      <div class="traffic-container">
+        <div class="traffic-item" onclick="logPain('초록', '#10b981', '관심 단계')"><button class="t-btn c-g"></button><span class="t-desc">일할 때만 가끔 아파요</span></div>
+        <div class="traffic-item" onclick="logPain('노랑', '#f59e0b', '주의 단계')"><button class="t-btn c-y"></button><span class="t-desc">일 시작부터 계속 아파요</span></div>
+        <div class="traffic-item" onclick="logPain('빨강', '#ef4444', '위험 단계')"><button class="t-btn c-r"></button><span class="t-desc">쉴 때도 계속 아파요</span></div>
+      </div>
+      <div id="notice" class="notice-box hidden">
+        <span id="st-tag" class="tag">상태</span>
+        <div class="big-action-btn" onclick="showView('stats')"><span id="st-action-text">결과 확인하기</span></div>
+        <p class="leaflet-footer">* 상세한 방법은 <b>리플렛</b>을 참조하세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-stats" class="view hidden" style="padding-bottom:120px; overflow-y:auto;">
+    <header><h1>나의 통증 결과</h1></header>
+    <div class="content">
+        <div class="result-card-container">
+            <div class="info-card" style="border-color: #ff6d00; background: #fff8f0;">
+                <div class="info-label" style="color:#ff6d00;">📅 최근 기록 시간</div>
+                <div id="lastTimeText" class="info-text">기록 없음</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">🎙 음성 기록</div>
+                <div id="voiceResultText" class="info-text">기록 없음</div>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">이전 통증 기록 (최근 5개)</div>
+            <div id="historyList">
+                <p style="color:#aaa; font-size:0.85rem;">아직 저장된 과거 기록이 없습니다.</p>
+            </div>
+        </div>
+    </div>
+    <div class="body-container" style="margin-top:20px;">
+      <svg class="human-svg" viewBox="0 0 200 450"><path d="M100,20 c15,0 25,10 25,25 s-10,25 -25,25 s-25,-10 -25,-25 s10,-25 25,-25 M100,75 c-20,0 -40,10 -50,30 c-10,20 -15,80 -15,100 c0,10 5,15 15,10 c5,-2 10,-10 10,-20 v80 c0,10 5,20 15,20 h50 c10,0 15,-10 15,-20 v-80 c0,10 5,18 10,20 c10,5 15,0 15,-10 c0,-20 -5,-80 -15,-100 c-10,-20 -30,-30 -50,-30 M75,290 v120 c0,10 5,15 15,15 s10,-5 10,-15 v-100 h10 v100 c0,10 5,15 10,15 s15,-5 15,-15 v-120" /></svg>
+      <div id="heat-목" class="heat-dot p-neck"></div><div id="heat-어깨" class="heat-dot p-shoulder"></div><div id="heat-등" class="heat-dot p-back"></div>
+      <div id="heat-허리" class="heat-dot p-waist"></div><div id="heat-손목" class="heat-dot p-wrist"></div><div id="heat-손" class="heat-dot p-hand"></div>
+      <div id="heat-종아리" class="heat-dot p-calf"></div><div id="heat-발목" class="heat-dot p-ankle"></div><div id="heat-발" class="heat-dot p-foot"></div>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <button id="nav-home" class="nav-btn active" onclick="showView('main')">기록하기</button>
+    <button id="nav-stats" class="nav-btn" onclick="showView('stats')">통증결과</button>
+  </nav>
+</div>
+
+<script>
+let selPart = "";
+let painStats = { '목':0, '어깨':0, '등':0, '허리':0, '손목':0, '손':0, '종아리':0, '발목':0, '발':0 };
+let historyData = [];
+let recognition;
+
+if ('webkitSpeechRecognition' in window) {
+    recognition = new webkitSpeechRecognition();
+    recognition.lang = 'ko-KR';
+    recognition.onstart = () => { document.getElementById('micBtn').classList.add('active'); document.getElementById('voiceStatus').innerText = "듣고 있어요..."; };
+    recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        document.getElementById('voiceResultText').innerText = `"${text}"`;
+        document.getElementById('voiceStatus').innerText = "인식 완료!";
+        const parts = Object.keys(painStats);
+        for (let part of parts) { if (text.includes(part)) { setTimeout(() => openDiag(part), 1000); return; } }
+    };
+    recognition.onend = () => { document.getElementById('micBtn').classList.remove('active'); };
+}
+
+function toggleMic() { if (!recognition) return; recognition.start(); }
+
+function openDiag(part) {
+  selPart = part;
+  showView('detail');
+  document.getElementById('p-name').innerText = part + " 통증";
+  document.getElementById('notice').classList.add('hidden');
+}
+
+function logPain(status, color, stepName) {
+  const now = new Date();
+  const dateString = `${now.getMonth() + 1}월 ${now.getDate()}일 ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+  document.getElementById('lastTimeText').innerText = dateString;
+
+  const weight = status === '초록' ? 1 : status === '노랑' ? 5 : 10;
+  painStats[selPart] = weight; 
+  
+  historyData.unshift({ part: selPart, step: stepName, date: dateString, color: color });
+  if(historyData.length > 5) historyData.pop();
+  updateHistoryUI();
+
+  document.getElementById('notice').classList.remove('hidden');
+  document.getElementById('st-tag').style.backgroundColor = color;
+  document.getElementById('st-tag').innerText = stepName;
+  
+  const actionText = document.getElementById('st-action-text');
+  if (status === '초록') actionText.innerText = "지금 스트레칭 하세요!!";
+  else if (status === '노랑') actionText.innerText = "보호대를 착용하세요!!";
+  else actionText.innerText = "지금 병원을 방문하세요!!";
+}
+
+function updateHistoryUI() {
+    const listEl = document.getElementById('historyList');
+    listEl.innerHTML = historyData.map(item => `
+        <div class="history-item">
+            <div>
+                <b style="color:var(--med-blue)">${item.part}</b> 
+                <span class="history-date">${item.date}</span>
+            </div>
+            <span class="history-tag" style="background:${item.color}">${item.step}</span>
+        </div>
+    `).join('');
+}
+
+function showView(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  document.getElementById('view-' + viewId).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if(viewId === 'main') document.getElementById('nav-home').classList.add('active');
+  if(viewId === 'stats') { document.getElementById('nav-stats').classList.add('active'); renderHeatmap(); }
+}
+
+function renderHeatmap() {
+  for (let part in painStats) {
+    const el = document.getElementById('heat-' + part);
+    const weight = painStats[part];
+    if (weight > 0) {
+      const opacity = weight === 1 ? 0.2 : weight === 5 ? 0.5 : 0.9;
+      const size = 30 + (weight * 6); 
+      el.style.opacity = opacity;
+      el.style.width = size + "px"; el.style.height = size + "px";
+    } else { el.style.opacity = 0; }
+  }
+}
+</script>
+</body>
+</html>
