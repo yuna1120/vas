@@ -31,7 +31,6 @@ h1 { margin: 0; font-size: 1.4rem; color: #172b4d; }
 .point-group { position: absolute; display: flex; align-items: center; cursor: pointer; z-index: 20; transform: translate(-50%, -50%); }
 .dot { width: 20px; height: 20px; background: var(--point-red); border: 3px solid white; border-radius: 50%; box-shadow: 0 0 8px rgba(255, 77, 79, 0.6); animation: pulse 1.5s infinite; }
 .dot-label { margin-left: 6px; font-size: 0.8rem; font-weight: bold; color: #ff4d4f; background: rgba(255,255,255,0.95); padding: 2px 5px; border-radius: 4px; white-space: nowrap; border: 1px solid #ff4d4f; }
-@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
 .p-neck { top: 15%; left: 50%; } .p-shoulder { top: 23%; left: 36%; } .p-back { top: 35%; left: 50%; } .p-waist { top: 48%; left: 50%; }
 .p-wrist { top: 52%; left: 28%; } .p-hand { top: 62%; left: 25%; } .p-calf { top: 76%; left: 45%; } .p-ankle { top: 88%; left: 46%; } .p-foot { top: 95%; left: 44%; }
@@ -54,9 +53,21 @@ h1 { margin: 0; font-size: 1.4rem; color: #172b4d; }
 .c-g { background: var(--green); } .c-y { background: var(--yellow); } .c-r { background: var(--red); }
 .t-desc { font-size: 1rem; font-weight: bold; color: #444; }
 
+/* 안내 박스 및 클릭 유도 문구 */
 .notice-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 20px; padding: 20px; margin-top: 20px; text-align: left; }
 .tag { display: inline-block; padding: 5px 15px; border-radius: 20px; color: white; font-weight: bold; margin-bottom: 10px; }
-.big-action-btn { background: var(--med-blue); color: white; padding: 20px; border-radius: 15px; font-weight: bold; text-align: center; font-size: 1.3rem; cursor: pointer; }
+.big-action-btn { background: var(--med-blue); color: white; padding: 20px; border-radius: 15px; font-weight: bold; text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 15px rgba(0,82,204,0.4); animation: shake 2s infinite; }
+#st-action-text { font-size: 1.3rem; letter-spacing: -0.5px; }
+.click-notice { font-size: 0.9rem; font-weight: bold; color: #fff; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 8px; display: inline-block; } 
+
+/* 결과 확인 버튼 흔들림 애니메이션 (터치 유도) */
+@keyframes shake {
+  0%, 100% { transform: translateY(0); }
+  10%, 30%, 50% { transform: translateY(-5px); }
+  20%, 40%, 60% { transform: translateY(5px); }
+  70%, 80%, 90% { transform: translateY(0); }
+}
+
 .leaflet-footer { font-size: 0.95rem; color: #57606f; text-align: center; margin-top: 15px; display: block; }
 .leaflet-footer b { color: var(--red); text-decoration: underline; }
 
@@ -117,7 +128,10 @@ h1 { margin: 0; font-size: 1.4rem; color: #172b4d; }
       </div>
       <div id="notice" class="notice-box hidden">
         <span id="st-tag" class="tag">상태</span>
-        <div class="big-action-btn" onclick="showView('stats')"><span id="st-action-text">결과 확인하기</span></div>
+        <div class="big-action-btn" onclick="showView('stats')">
+          <span id="st-action-text">조치 방법 확인하기</span>
+          <span class="click-notice">👉 여기를 터치해서 결과를 확인하세요!</span> 
+        </div>
         <p class="leaflet-footer">* 상세한 방법은 <b>리플렛</b>을 참조하세요.</p>
       </div>
     </div>
@@ -136,7 +150,6 @@ h1 { margin: 0; font-size: 1.4rem; color: #172b4d; }
                 <div id="voiceResultText" class="info-text">기록 없음</div>
             </div>
         </div>
-
         <div class="history-section">
             <div class="history-title">이전 통증 기록 (최근 5개)</div>
             <div id="historyList">
